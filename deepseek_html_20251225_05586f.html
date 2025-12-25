@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bible Scripture AI Listener</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.8;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+        }
+        
+        .voice-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #listenBtn {
+            background: #4CAF50;
+            color: white;
+            flex: 1;
+            max-width: 300px;
+            justify-content: center;
+        }
+        
+        #listenBtn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        #listenBtn.listening {
+            background: #f44336;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .secondary-btn {
+            background: #6c757d;
+            color: white;
+            padding: 12px 25px;
+        }
+        
+        .secondary-btn:hover {
+            background: #5a6268;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(244, 67, 54, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+        }
+        
+        .status {
+            text-align: center;
+            margin: 15px 0;
+            min-height: 24px;
+            color: #666;
+        }
+        
+        #transcript {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            min-height: 80px;
+            font-size: 18px;
+            color: #333;
+        }
+        
+        .scripture-display {
+            background: #fff9e6;
+            border-radius: 15px;
+            padding: 30px;
+            border: 3px solid #ffd166;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            flex: 1;
+        }
+        
+        .scripture-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .reference {
+            font-size: 1.8rem;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        
+        .version {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        #scriptureText {
+            font-size: 1.6rem;
+            line-height: 1.8;
+            color: #2c3e50;
+            text-align: justify;
+        }
+        
+        .settings {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .setting-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        select, input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+        }
+        
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #3498db;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            z-index: 1000;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: none;
+            }
+            
+            #scriptureText {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📖 Bible Scripture AI Listener</h1>
+            <p>Speak a scripture reference and see it displayed beautifully</p>
+        </div>
+        
+        <div class="content">
+            <div class="voice-section">
+                <div class="controls">
+                    <button id="listenBtn">
+                        <span class="icon">🎤</span>
+                        <span class="text">Click & Speak Scripture Reference</span>
+                    </button>
+                    <button class="secondary-btn" id="stopBtn">Stop Listening</button>
+                    <button class="secondary-btn" id="clearBtn">Clear</button>
+                </div>
+                
+                <div class="status" id="status">Ready to listen...</div>
+                
+                <div id="transcript">
+                    <em>Your spoken text will appear here...</em>
+                </div>
+            </div>
+            
+            <div class="scripture-display">
+                <div class="scripture-header">
+                    <div class="reference" id="reference">John 3:16</div>
+                    <div class="version" id="version">KJV</div>
+                </div>
+                <div id="scriptureText">
+                    For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.
+                </div>
+            </div>
+            
+            <div class="settings">
+                <div class="setting-group">
+                    <label for="bibleVersion">Bible Version:</label>
+                    <select id="bibleVersion">
+                        <option value="KJV">King James Version (KJV)</option>
+                        <option value="NKJV">New King James Version (NKJV)</option>
+                        <option value="NIV">New International Version (NIV)</option>
+                        <option value="ESV">English Standard Version (ESV)</option>
+                        <option value="NASB">New American Standard Bible (NASB)</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label for="fontSize">Font Size:</label>
+                    <input type="range" id="fontSize" min="14" max="40" value="24">
+                    <span id="fontSizeValue">24px</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <button class="fullscreen-btn" id="fullscreenBtn">⛶</button>
+
+    <script>
+        // DOM Elements
+        const listenBtn = document.getElementById('listenBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const transcript = document.getElementById('transcript');
+        const status = document.getElementById('status');
+        const scriptureText = document.getElementById('scriptureText');
+        const reference = document.getElementById('reference');
+        const version = document.getElementById('version');
+        const bibleVersion = document.getElementById('bibleVersion');
+        const fontSize = document.getElementById('fontSize');
+        const fontSizeValue = document.getElementById('fontSizeValue');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        // Speech Recognition Setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                listenBtn.classList.add('listening');
+                listenBtn.querySelector('.text').textContent = 'Listening... Speak Now';
+                status.textContent = '🎤 Listening... Speak a scripture reference (e.g., "John chapter 3 verse 16")';
+            };
+
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript;
+                transcript.innerHTML = `<strong>You said:</strong> ${spokenText}`;
+                processScriptureRequest(spokenText);
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                status.textContent = `Error: ${event.error}`;
+                resetListening();
+            };
+
+            recognition.onend = () => {
+                resetListening();
+            };
+        } else {
+            status.textContent = '⚠️ Speech recognition not supported in this browser. Try Chrome or Edge.';
+            listenBtn.disabled = true;
+        }
+
+        // Functions
+        function resetListening() {
+            isListening = false;
+            listenBtn.classList.remove('listening');
+            listenBtn.querySelector('.text').textContent = 'Click & Speak Scripture Reference';
+            status.textContent = 'Processing complete. Ready for next request.';
+        }
+
+        function startListening() {
+            if (!recognition) return;
+            
+            try {
+                recognition.start();
+            } catch (error) {
+                console.log('Speech recognition already started or error:', error);
+            }
+        }
+
+        function stopListening() {
+            if (recognition && isListening) {
+                recognition.stop();
+                resetListening();
+            }
+        }
+
+        async function processScriptureRequest(spokenText) {
+            status.textContent = '🔍 Searching for scripture...';
+            
+            // Parse scripture reference from spoken text
+            const parsedRef = parseScriptureReference(spokenText);
+            
+            if (parsedRef) {
+                reference.textContent = parsedRef.formatted;
+                version.textContent = bibleVersion.value;
+                
+                try {
+                    // Fetch scripture from API
+                    const scripture = await fetchScripture(parsedRef.book, parsedRef.chapter, parsedRef.verse, bibleVersion.value);
+                    
+                    if (scripture) {
+                        scriptureText.innerHTML = `<div style="font-size: ${fontSize.value}px">${scripture}</div>`;
+                        status.textContent = '✅ Scripture found and displayed!';
+                        
+                        // Speak the scripture (optional)
+                        speakScripture(scripture);
+                    } else {
+                        scriptureText.innerHTML = `<em>Could not fetch scripture. Please try again.</em>`;
+                        status.textContent = '⚠️ Scripture not found';
+                    }
+                } catch (error) {
+                    console.error('Error fetching scripture:', error);
+                    scriptureText.innerHTML = `<em>Error fetching scripture. Please check your connection.</em>`;
+                    status.textContent = '⚠️ Network error occurred';
+                }
+            } else {
+                scriptureText.innerHTML = `<em>Could not understand the scripture reference. Try phrases like "John chapter 3 verse 16" or "Psalm 23"</em>`;
+                status.textContent = '⚠️ Could not parse scripture reference';
+            }
+        }
+
+        function parseScriptureReference(text) {
+            // Convert text to lowercase for easier parsing
+            const lowerText = text.toLowerCase();
+            
+            // Common patterns for scripture references
+            const patterns = [
+                // "john chapter 3 verse 16"
+                /(\w+)\s+(?:chapter|chap)?\s*(\d+)\s*(?:verse|verses|v)?\s*(\d+)/i,
+                // "john 3 16"
+                /(\w+)\s+(\d+)\s+(\d+)/i,
+                // "john 3:16"
+                /(\w+)\s+(\d+):(\d+)/i,
+                // "psalm 23"
+                /(psalm|psalms|ps)\s+(\d+)/i
+            ];
+            
+            for (let pattern of patterns) {
+                const match = lowerText.match(pattern);
+                if (match) {
+                    let book = match[1];
+                    let chapter = match[2];
+                    let verse = match[3] || '1'; // Default to verse 1 if not specified
+                    
+                    // Capitalize book name
+                    book = book.charAt(0).toUpperCase() + book.slice(1);
+                    
+                    // Handle special cases
+                    if (book.toLowerCase() === 'psalms') book = 'Psalm';
+                    if (book.toLowerCase() === 'ps') book = 'Psalm';
+                    
+                    return {
+                        book: book,
+                        chapter: parseInt(chapter),
+                        verse: parseInt(verse),
+                        formatted: `${book} ${chapter}:${verse}`
+                    };
+                }
+            }
+            
+            return null;
+        }
+
+        async function fetchScripture(book, chapter, verse, version) {
+            // Using Bible API (free)
+            const apiUrl = `https://bible-api.com/${book}+${chapter}:${verse}?translation=${version.toLowerCase()}`;
+            
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                if (data.verses && data.verses.length > 0) {
+                    return data.text;
+                }
+            } catch (error) {
+                console.error('API Error:', error);
+                
+                // Fallback: Use local scripture database
+                return getLocalScripture(book, chapter, verse, version);
+            }
+            
+            return null;
+        }
+
+        // Local scripture database (sample - you can expand this)
+        const localScriptures = {
+            'John 3:16': {
+                KJV: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.',
+                NIV: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.',
+                ESV: 'For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.'
+            },
+            'Psalm 23:1': {
+                KJV: 'The LORD is my shepherd; I shall not want.',
+                NIV: 'The LORD is my shepherd, I lack nothing.',
+                ESV: 'The LORD is my shepherd; I shall not want.'
+            },
+            'Jeremiah 29:11': {
+                KJV: 'For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.',
+                NIV: 'For I know the plans I have for you," declares the LORD, "plans to prosper you and not to harm you, plans to give you hope and a future.',
+                ESV: 'For I know the plans I have for you, declares the LORD, plans for welfare and not for evil, to give you a future and a hope.'
+            }
+        };
+
+        function getLocalScripture(book, chapter, verse, version) {
+            const key = `${book} ${chapter}:${verse}`;
+            if (localScriptures[key] && localScriptures[key][version]) {
+                return localScriptures[key][version];
+            }
+            return null;
+        }
+
+        function speakScripture(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9; // Slightly slower
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Event Listeners
+        listenBtn.addEventListener('click', startListening);
+        stopBtn.addEventListener('click', stopListening);
+        
+        clearBtn.addEventListener('click', () => {
+            transcript.innerHTML = '<em>Your spoken text will appear here...</em>';
+            scriptureText.innerHTML = 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.';
+            reference.textContent = 'John 3:16';
+            status.textContent = 'Ready to listen...';
+        });
+
+        bibleVersion.addEventListener('change', () => {
+            version.textContent = bibleVersion.value;
+        });
+
+        fontSize.addEventListener('input', () => {
+            fontSizeValue.textContent = `${fontSize.value}px`;
+            scriptureText.style.fontSize = `${fontSize.value}px`;
+        });
+
+        fullscreenBtn.addEventListener('click', () => {
+            const elem = document.querySelector('.scripture-display');
+            
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen();
+                } else if (elem.webkitRequestFullscreen) { /* Safari */
+                    elem.webkitRequestFullscreen();
+                } else if (elem.msRequestFullscreen) { /* IE11 */
+                    elem.msRequestFullscreen();
+                }
+                fullscreenBtn.textContent = '⛶';
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) { /* Safari */
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) { /* IE11 */
+                    document.msExitFullscreen();
+                }
+                fullscreenBtn.textContent = '⛶';
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && !isListening) {
+                e.preventDefault();
+                startListening();
+            } else if (e.key === 'Escape') {
+                stopListening();
+            }
+        });
+
+        // Initialize
+        fontSizeValue.textContent = `${fontSize.value}px`;
+        scriptureText.style.fontSize = `${fontSize.value}px`;
+
+        // Sample voice command demonstration
+        console.log('Try saying: "John chapter 3 verse 16" or "Psalm 23"');
+    </script>
+</body>
+</html>
